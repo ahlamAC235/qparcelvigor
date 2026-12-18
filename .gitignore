@@ -18,7 +18,7 @@ site/
 
 # Local configuration and data
 .env
-data/
+/data/
 *.json.gz
 
 # Compiled translations are produced by the build script

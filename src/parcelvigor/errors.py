@@ -32,4 +32,19 @@ class RasterReadError(ParcelVigorError):
 
 
 class PipelineCancelledError(ParcelVigorError):
-    """The caller asked the pipeline to stop before it finished."""
+    """The caller asked the pipeline to stop before it finished.
+
+    Attributes:
+        partial_report: What had been done before the stop, when known. Its
+            type is ``parcelvigor.pipeline.PipelineReport``.
+    """
+
+    def __init__(self, message: str, partial_report: object | None = None) -> None:
+        """Create the error.
+
+        Args:
+            message: Explanation for the user.
+            partial_report: Work completed before the stop.
+        """
+        super().__init__(message)
+        self.partial_report = partial_report

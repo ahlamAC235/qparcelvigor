@@ -168,7 +168,7 @@ def test_cancellation_keeps_the_scenes_already_committed(
         polls.append(True)
         return len(polls) > 2
 
-    with pytest.raises(PipelineCancelledError, match="after 1 of 3 scenes"):
+    with pytest.raises(PipelineCancelledError, match="after 1 of 3 scenes") as error:
         pipeline.run(
             conn,
             settings,
@@ -177,6 +177,9 @@ def test_cancellation_keeps_the_scenes_already_committed(
             scene_source=source_of(scenes),
             is_cancelled=cancel_after_first_scene,
         )
+    partial = error.value.partial_report
+    assert isinstance(partial, pipeline.PipelineReport)
+    assert (partial.scenes_found, partial.scenes_processed) == (3, 1)
     conn.rollback()
     assert conn.execute("SELECT count(*) FROM scenes").fetchone() == (1,)
 

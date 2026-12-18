@@ -319,14 +319,18 @@ def run(
     scenes = (scene_source or default_scene_source(settings))(bbox, start, end, settings.max_cloud)
     report = PipelineReport(scenes_found=len(scenes))
     context = _SceneContext(conn, settings, commune_code, cancelled)
-    with rasterio.Env(**GDAL_HTTP_OPTIONS):
-        for index, scene in enumerate(scenes):
-            if cancelled():
-                raise PipelineCancelledError(
-                    f"Cancelled after {report.scenes_processed} of {len(scenes)} scenes."
-                )
-            _process_scene(context, scene, report)
-            progress((index + 1) / len(scenes), f"{scene.scene_id} done")
+    try:
+        with rasterio.Env(**GDAL_HTTP_OPTIONS):
+            for index, scene in enumerate(scenes):
+                if cancelled():
+                    raise PipelineCancelledError(
+                        f"Cancelled after {report.scenes_processed} of {len(scenes)} scenes."
+                    )
+                _process_scene(context, scene, report)
+                progress((index + 1) / len(scenes), f"{scene.scene_id} done")
+    except PipelineCancelledError as exc:
+        exc.partial_report = report
+        raise
     progress(1.0, "Finished")
     logger.info(
         "%d scenes processed, %d skipped, %d observations for %d parcels",

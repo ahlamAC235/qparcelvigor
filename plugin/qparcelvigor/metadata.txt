@@ -1,0 +1,24 @@
+[general]
+name=QParcelVigor
+qgisMinimumVersion=3.34
+qgisMaximumVersion=4.99
+supportsQt6=True
+description=Track the vegetation vigour (Sentinel-2 NDVI) of cadastral parcels stored in PostGIS and spot the parcels that declined.
+about=QParcelVigor computes per-parcel NDVI statistics from Sentinel-2 L2A imagery (public Earth Search catalogue), stores them in PostGIS and compares the growing season of one year with the previous one. It adds two Processing algorithms (Compute NDVI for parcels, Detect vigor drops) and a dock panel listing the parcels with the largest drops, with the NDVI time series of the selected parcel.
+
+    Requirements: a PostGIS database prepared with the parcelvigor command-line tool, and the Python packages psycopg (3), rasterio and pystac-client in the QGIS Python environment. QGIS 4 already ships psycopg. See the user guide for installation steps.
+version=0.1.0
+author=Ahlam Achrit
+email=achrit.ahlam.1@gmail.com
+homepage=https://github.com/ahlamAC235/qparcelvigor
+repository=https://github.com/ahlamAC235/qparcelvigor
+tracker=https://github.com/ahlamAC235/qparcelvigor/issues
+license=GPL-2.0-or-later
+tags=ndvi,sentinel-2,postgis,cadastre,vegetation,forest,remote sensing,time series,processing
+category=Analysis
+icon=resources/icons/qparcelvigor.svg
+experimental=True
+deprecated=False
+hasProcessingProvider=yes
+server=False
+changelog=0.1.0 First release: NDVI computation, vigor drop detection, dock panel with time series chart.

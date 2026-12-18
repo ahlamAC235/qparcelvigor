@@ -142,6 +142,26 @@ def parcel_time_series(
     return [TimeSeriesPoint(row[0], float(row[1]), float(row[2]), row[3]) for row in rows]
 
 
+def parcel_geometries_wkb(
+    conn: psycopg.Connection[Any], schema: str, parcel_ids: Sequence[int]
+) -> dict[int, bytes]:
+    """Geometries of some parcels as WKB, in EPSG:2154.
+
+    Args:
+        conn: Open connection.
+        schema: Schema holding the parcels.
+        parcel_ids: Database ids of the parcels.
+
+    Returns:
+        WKB by parcel id. Unknown ids are absent.
+    """
+    query = sql.SQL("SELECT id, ST_AsBinary(geom) FROM {parcels} WHERE id = ANY(%s)").format(
+        parcels=table(schema, "parcels")
+    )
+    rows = conn.execute(query, (list(parcel_ids),)).fetchall()
+    return {int(parcel_id): bytes(wkb) for parcel_id, wkb in rows}
+
+
 _TABLE_COLUMNS = (
     ("source_id", "Parcel", "{}"),
     ("section_code", "Section", "{}"),

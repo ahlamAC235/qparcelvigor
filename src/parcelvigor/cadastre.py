@@ -222,11 +222,11 @@ def load_parcels(
 ) -> LoadReport:
     """Insert or update the parcels of one commune from a GeoJSON file.
 
-    The whole load runs in one transaction: either every acceptable parcel is
-    written or none is. Within it, each batch runs in a savepoint. When the
-    database refuses a batch (typically a geometry the trigger cannot repair),
-    the batch is replayed row by row so that only the faulty parcels are
-    rejected.
+    The whole load runs in one transaction, committed at the end: either
+    every acceptable parcel is written or none is. Within it, each batch
+    runs in a savepoint. When the database refuses a batch (typically a
+    geometry the trigger cannot repair), the batch is replayed row by row so
+    that only the faulty parcels are rejected.
 
     Args:
         conn: Open connection.
@@ -260,6 +260,7 @@ def load_parcels(
         with conn.transaction():
             for batch in chunked(records, batch_size):
                 _write_batch(conn, statement, batch, srid, report)
+        conn.commit()
     except psycopg.Error as exc:
         raise DatabaseError(
             f"Loading parcels into schema {schema!r} failed: {exc}. Has init-db been run?"
@@ -333,10 +334,10 @@ def refresh_management_units(conn: psycopg.Connection[Any], schema: str) -> int:
     Returns:
         The number of units rebuilt.
     """
-    with conn.transaction():
-        row = conn.execute(
-            sql.SQL("SELECT {}()").format(table(schema, "refresh_management_units"))
-        ).fetchone()
+    row = conn.execute(
+        sql.SQL("SELECT {}()").format(table(schema, "refresh_management_units"))
+    ).fetchone()
+    conn.commit()
     refreshed = int(row[0]) if row else 0
     logger.info("Rebuilt %d management units", refreshed)
     return refreshed
@@ -364,13 +365,13 @@ def flag_forest_parcels(
     Returns:
         The number of forest parcels after the update.
     """
-    with conn.transaction():
-        row = conn.execute(
-            sql.SQL("SELECT {}(%s::regclass, %s::name, %s)").format(
-                table(schema, "flag_forest_parcels")
-            ),
-            (forest_table, geom_column, min_share),
-        ).fetchone()
+    row = conn.execute(
+        sql.SQL("SELECT {}(%s::regclass, %s::name, %s)").format(
+            table(schema, "flag_forest_parcels")
+        ),
+        (forest_table, geom_column, min_share),
+    ).fetchone()
+    conn.commit()
     count = int(row[0]) if row else 0
     logger.info("%d parcels flagged as forest", count)
     return count

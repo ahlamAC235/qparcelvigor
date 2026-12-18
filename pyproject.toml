@@ -115,6 +115,7 @@ filterwarnings = ["error::DeprecationWarning:parcelvigor.*"]
 
 [tool.coverage.run]
 source = ["parcelvigor"]
+omit = ["*/__main__.py"]
 branch = true
 
 [tool.coverage.report]

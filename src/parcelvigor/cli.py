@@ -12,9 +12,12 @@ import argparse
 import logging
 import sys
 from collections.abc import Callable, Sequence
+from datetime import date
 from pathlib import Path
 
-from parcelvigor import __version__
+import psycopg
+
+from parcelvigor import __version__, pipeline
 from parcelvigor.cadastre import flag_forest_parcels, load_parcels, refresh_management_units
 from parcelvigor.config import Settings, settings_from_sources, validate_commune_code
 from parcelvigor.db import apply_sql_files, connect, default_sql_directory
@@ -41,6 +44,20 @@ def _existing_file(value: str) -> Path:
     if not path.is_file():
         raise argparse.ArgumentTypeError(f"file not found: {value}")
     return path
+
+
+def _iso_date(value: str) -> date:
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected a YYYY-MM-DD date, got {value!r}") from None
+
+
+def _percentage(value: str) -> float:
+    number = float(value)
+    if not 0 <= number <= 100:
+        raise argparse.ArgumentTypeError("must be between 0 and 100")
+    return number
 
 
 def _share(value: str) -> float:
@@ -94,6 +111,21 @@ def run_flag_forest(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def run_compute(args: argparse.Namespace, settings: Settings) -> int:
+    """Search scenes, compute NDVI statistics and store them."""
+    if args.max_cloud is not None:
+        settings = settings.replace(max_cloud=args.max_cloud)
+    with connect(settings) as conn:
+        report = pipeline.run(conn, settings, args.start, args.end, commune_code=args.commune)
+    logger.info(
+        "Done: %d scenes found, %d processed, %d observations written",
+        report.scenes_found,
+        report.scenes_processed,
+        report.observations_written,
+    )
+    return EXIT_OK
+
+
 def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--env-file",
@@ -133,6 +165,19 @@ def _add_database_commands(commands: argparse._SubParsersAction) -> None:
     forest.set_defaults(handler=run_flag_forest)
 
 
+def _add_compute_command(commands: argparse._SubParsersAction) -> None:
+    compute = commands.add_parser("compute", help="compute NDVI statistics for a date range")
+    compute.add_argument("--start", type=_iso_date, required=True, help="first date, YYYY-MM-DD")
+    compute.add_argument("--end", type=_iso_date, required=True, help="last date, YYYY-MM-DD")
+    compute.add_argument("--commune", type=_commune_code, help="restrict to one INSEE commune")
+    compute.add_argument(
+        "--max-cloud",
+        type=_percentage,
+        help="maximum scene cloud cover in percent (default: PV_MAX_CLOUD or 40)",
+    )
+    compute.set_defaults(handler=run_compute)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser with every sub-command.
 
@@ -147,6 +192,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_options(parser)
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
     _add_database_commands(commands)
+    _add_compute_command(commands)
     return parser
 
 
@@ -177,7 +223,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns:
         The process exit code.
     """
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if getattr(args, "start", None) and args.end < args.start:
+        parser.error("--end must not be before --start")
     _configure_logging(args.log_level or "INFO")
     try:
         settings = settings_from_sources(args.env_file)
@@ -189,6 +238,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handler(args, settings)
     except ParcelVigorError as exc:
         logger.error("%s", exc)
+        return EXIT_RUNTIME_ERROR
+    except psycopg.Error as exc:
+        # Raised by statements whose failure depends on the user's database,
+        # such as a forest table that does not exist.
+        logger.error("Database error: %s", str(exc).strip())
         return EXIT_RUNTIME_ERROR
     except KeyboardInterrupt:
         logger.error("Interrupted")

@@ -94,3 +94,11 @@ def test_flag_forest_from_the_command_line(
         sql.SQL("SELECT bool_and(is_forest) FROM {}").format(sql.Identifier(cli_schema, "parcels"))
     ).fetchone()
     assert row == (True,)
+
+
+def test_unknown_forest_table_is_a_runtime_error(
+    cli_schema: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    main(["init-db"])
+    assert main(["flag-forest", "--table", "no_such_forest"]) == EXIT_RUNTIME_ERROR
+    assert 'relation "no_such_forest" does not exist' in caplog.text

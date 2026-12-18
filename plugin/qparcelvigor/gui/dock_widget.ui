@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ParcelVigorDockWidgetBase</class>
+ <widget class="QDockWidget" name="ParcelVigorDockWidgetBase">
+  <property name="windowTitle">
+   <string>Parcel vigor</string>
+  </property>
+  <widget class="QWidget" name="dockWidgetContents">
+   <layout class="QVBoxLayout" name="mainLayout">
+    <item>
+     <widget class="QLabel" name="messageLabel">
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+      <property name="visible">
+       <bool>false</bool>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <layout class="QFormLayout" name="settingsLayout">
+      <item row="0" column="0">
+       <widget class="QLabel" name="connectionLabel">
+        <property name="text">
+         <string>C&amp;onnection:</string>
+        </property>
+        <property name="buddy">
+         <cstring>connectionComboBox</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <layout class="QHBoxLayout" name="connectionLayout">
+        <item>
+         <widget class="QComboBox" name="connectionComboBox">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+            <horstretch>1</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="toolTip">
+           <string>PostGIS connection saved in the QGIS Browser</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="refreshButton">
+          <property name="text">
+           <string>R&amp;efresh</string>
+          </property>
+          <property name="toolTip">
+           <string>Reload the list of PostGIS connections</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="schemaLabel">
+        <property name="text">
+         <string>&amp;Schema:</string>
+        </property>
+        <property name="buddy">
+         <cstring>schemaLineEdit</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="schemaLineEdit">
+        <property name="text">
+         <string notr="true">parcelvigor</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="yearLabel">
+        <property name="text">
+         <string>&amp;Year:</string>
+        </property>
+        <property name="buddy">
+         <cstring>yearSpinBox</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QSpinBox" name="yearSpinBox">
+        <property name="toolTip">
+         <string>Reference year, compared with the year before</string>
+        </property>
+        <property name="minimum">
+         <number>2016</number>
+        </property>
+        <property name="maximum">
+         <number>2100</number>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="thresholdLabel">
+        <property name="text">
+         <string>&amp;Threshold:</string>
+        </property>
+        <property name="buddy">
+         <cstring>thresholdSpinBox</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QDoubleSpinBox" name="thresholdSpinBox">
+        <property name="toolTip">
+         <string>Minimum drop of seasonal NDVI, in percent of the previous year</string>
+        </property>
+        <property name="suffix">
+         <string> %</string>
+        </property>
+        <property name="decimals">
+         <number>1</number>
+        </property>
+        <property name="minimum">
+         <double>0.100000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>100.000000000000000</double>
+        </property>
+        <property name="value">
+         <double>15.000000000000000</double>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="buttonLayout">
+      <item>
+       <widget class="QPushButton" name="runButton">
+        <property name="text">
+         <string>&amp;Run</string>
+        </property>
+        <property name="default">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="cancelButton">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="text">
+         <string>&amp;Cancel</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QProgressBar" name="progressBar">
+      <property name="value">
+       <number>0</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSplitter" name="resultsSplitter">
+      <property name="orientation">
+       <enum>Qt::Vertical</enum>
+      </property>
+      <property name="childrenCollapsible">
+       <bool>false</bool>
+      </property>
+      <widget class="QTableWidget" name="resultsTable">
+       <property name="accessibleName">
+        <string>Parcels with the largest drops</string>
+       </property>
+       <property name="editTriggers">
+        <set>QAbstractItemView::NoEditTriggers</set>
+       </property>
+       <property name="selectionMode">
+        <enum>QAbstractItemView::SingleSelection</enum>
+       </property>
+       <property name="selectionBehavior">
+        <enum>QAbstractItemView::SelectRows</enum>
+       </property>
+       <property name="sortingEnabled">
+        <bool>true</bool>
+       </property>
+      </widget>
+      <widget class="QWidget" name="chartContainer">
+       <layout class="QVBoxLayout" name="chartLayout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+    <item>
+     <widget class="QPlainTextEdit" name="logTextEdit">
+      <property name="accessibleName">
+       <string>Log</string>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>16777215</width>
+        <height>90</height>
+       </size>
+      </property>
+      <property name="readOnly">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <tabstops>
+  <tabstop>connectionComboBox</tabstop>
+  <tabstop>refreshButton</tabstop>
+  <tabstop>schemaLineEdit</tabstop>
+  <tabstop>yearSpinBox</tabstop>
+  <tabstop>thresholdSpinBox</tabstop>
+  <tabstop>runButton</tabstop>
+  <tabstop>cancelButton</tabstop>
+  <tabstop>resultsTable</tabstop>
+  <tabstop>logTextEdit</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Local preview of the documentation: pip install -e ".[docs]" && mkdocs serve
+site_name: QParcelVigor
+site_description: Sentinel-2 NDVI per cadastral parcel, in PostGIS and QGIS
+repo_url: https://github.com/ahlamAC235/qparcelvigor
+docs_dir: docs
+nav:
+  - User guide: user_guide.md
+  - Limitations: limitations.md
+  - Data sources: data_sources.md
+  - Database schema: database_schema.md
+  - Architecture: architecture.md
+  - Developer guide: developer_guide.md

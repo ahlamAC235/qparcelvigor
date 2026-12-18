@@ -63,7 +63,9 @@ CREATE OR REPLACE FUNCTION season_ndvi(
     year integer,
     start_month integer DEFAULT 4,
     end_month integer DEFAULT 9,
-    min_valid_ratio real DEFAULT 0.5
+    -- double precision rather than real: client libraries send Python and
+    -- JavaScript floats as double, which PostgreSQL will not narrow implicitly.
+    min_valid_ratio double precision DEFAULT 0.5
 )
 RETURNS TABLE (parcel_id bigint, ndvi_season double precision, n_observations integer)
 LANGUAGE plpgsql
@@ -97,7 +99,7 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION season_ndvi(integer, integer, integer, real) IS
+COMMENT ON FUNCTION season_ndvi(integer, integer, integer, double precision) IS
 'Seasonal NDVI per parcel: median of ndvi_median over the scenes acquired between the first day '
 'of start_month and the last day of end_month of the given year, counting only observations whose '
 'valid_pixel_ratio is at least min_valid_ratio (0.5 by default).';

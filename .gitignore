@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+site/
+
+# Local configuration and data
+.env
+data/
+*.json.gz
+
+# Compiled translations are produced by the build script
+plugin/qparcelvigor/i18n/*.qm
+plugin/qparcelvigor/vendor/
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

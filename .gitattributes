@@ -1,0 +1,8 @@
+# Keep LF endings in the repository whatever the platform, so SQL files,
+# shell snippets and the plugin ZIP are byte-identical on Windows and Linux.
+* text=auto eol=lf
+*.png binary
+*.svg text eol=lf
+*.tif binary
+*.gz binary
+*.qm binary

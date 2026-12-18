@@ -1,0 +1,122 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "parcelvigor"
+version = "0.1.0"
+description = "Per-parcel Sentinel-2 NDVI statistics stored in PostGIS, with a QGIS plugin on top."
+readme = "README.md"
+license = "GPL-2.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Ahlam Achrit", email = "achrit.ahlam.1@gmail.com" }]
+requires-python = ">=3.10"
+keywords = ["NDVI", "Sentinel-2", "PostGIS", "QGIS", "cadastre", "vegetation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+# Each runtime dependency has a single job:
+#   psycopg       PostgreSQL driver, with psycopg.sql for safe identifiers
+#   numpy         array maths for NDVI and zonal statistics
+#   rasterio      windowed reads of Cloud Optimized GeoTIFFs through GDAL
+#   pystac-client search and pagination against the STAC API
+dependencies = [
+    "psycopg[binary]>=3.1",
+    "numpy>=1.23",
+    "rasterio>=1.3",
+    "pystac-client>=0.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.6",
+    "pre-commit>=3.5",
+]
+docs = ["mkdocs>=1.5"]
+
+[project.scripts]
+parcelvigor = "parcelvigor.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ahlamAC235/qparcelvigor"
+Repository = "https://github.com/ahlamAC235/qparcelvigor"
+Issues = "https://github.com/ahlamAC235/qparcelvigor/issues"
+Changelog = "https://github.com/ahlamAC235/qparcelvigor/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/parcelvigor"]
+
+# The SQL scripts live at the repository root so they are easy to find and
+# review, and are copied inside the wheel so `parcelvigor init-db` works
+# from an installed package too.
+[tool.hatch.build.targets.wheel.force-include]
+"sql" = "parcelvigor/sql"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "sql", "tests", "docs", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.ruff]
+line-length = 99
+target-version = "py310"
+src = ["src", "plugin", "tests"]
+extend-exclude = ["plugin/qparcelvigor/vendor"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # import sorting
+    "N",       # naming
+    "D",       # docstrings
+    "UP",      # modern syntax for the minimum Python version
+    "B",       # likely bugs
+    "SIM",     # simpler constructs
+    "C90",     # cyclomatic complexity, to keep functions short
+    "RUF",     # ruff-specific checks
+    "S608",    # SQL built from strings
+    "BLE",     # blind except
+    "T20",     # print statements
+    "PTH",     # pathlib over os.path
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.per-file-ignores]
+# Tests document themselves through their names.
+"tests/**" = ["D", "S608"]
+# QGIS and Qt impose camelCase method names (initGui, processAlgorithm...).
+"plugin/**" = ["N802", "N815"]
+"scripts/**" = ["T20"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: needs the PostGIS service (PV_TEST_DSN)",
+    "plugin: needs a QGIS Python environment",
+]
+filterwarnings = ["error::DeprecationWarning:parcelvigor.*"]
+
+[tool.coverage.run]
+source = ["parcelvigor"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

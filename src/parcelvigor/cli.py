@@ -17,7 +17,7 @@ from pathlib import Path
 
 import psycopg
 
-from parcelvigor import __version__, pipeline
+from parcelvigor import __version__, pipeline, report
 from parcelvigor.cadastre import flag_forest_parcels, load_parcels, refresh_management_units
 from parcelvigor.config import Settings, settings_from_sources, validate_commune_code
 from parcelvigor.db import apply_sql_files, connect, default_sql_directory
@@ -126,6 +126,31 @@ def run_compute(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def run_report(args: argparse.Namespace, settings: Settings) -> int:
+    """Print the parcels whose seasonal NDVI dropped the most."""
+    with connect(settings) as conn:
+        drops = report.vigor_drops(
+            conn,
+            settings.db_schema,
+            args.year,
+            args.threshold,
+            commune_code=args.commune,
+            limit=args.limit,
+        )
+    if args.format == "csv":
+        report.write_csv(drops, sys.stdout)
+    elif drops:
+        sys.stdout.write(report.format_table(drops))
+    logger.info(
+        "%d parcels lost more than %g %% of their seasonal NDVI between %d and %d",
+        len(drops),
+        args.threshold,
+        args.year - 1,
+        args.year,
+    )
+    return EXIT_OK
+
+
 def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--env-file",
@@ -178,6 +203,41 @@ def _add_compute_command(commands: argparse._SubParsersAction) -> None:
     compute.set_defaults(handler=run_compute)
 
 
+def _threshold(value: str) -> float:
+    number = float(value)
+    if not 0 < number <= 100:
+        raise argparse.ArgumentTypeError("must be greater than 0 and at most 100")
+    return number
+
+
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return number
+
+
+def _add_report_command(commands: argparse._SubParsersAction) -> None:
+    report_parser = commands.add_parser(
+        "report", help="list parcels whose seasonal NDVI dropped from one year to the next"
+    )
+    report_parser.add_argument(
+        "--year", type=int, required=True, help="reference year N, compared with N-1"
+    )
+    report_parser.add_argument(
+        "--threshold",
+        type=_threshold,
+        default=15.0,
+        help="minimum relative drop in percent (default: 15)",
+    )
+    report_parser.add_argument("--commune", type=_commune_code, help="restrict to one commune")
+    report_parser.add_argument("--limit", type=_positive_int, help="show the largest drops only")
+    report_parser.add_argument(
+        "--format", choices=["table", "csv"], default="table", help="output format"
+    )
+    report_parser.set_defaults(handler=run_report)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser with every sub-command.
 
@@ -193,6 +253,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
     _add_database_commands(commands)
     _add_compute_command(commands)
+    _add_report_command(commands)
     return parser
 
 

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from qgis.core import QgsDataSourceUri, QgsProviderRegistry
+from qgis.PyQt.QtCore import QCoreApplication
 
 POSTGRES_PROVIDER = "postgres"
 
@@ -37,10 +38,24 @@ def connection_dsn(name: str) -> str:
         A ``key=value`` connection string.
 
     Raises:
-        QgisConnectionError: No connection has this name.
+        QgisConnectionError: No connection has this name, or it holds no
+            credentials at all (no user name, authentication configuration
+            or service).
     """
     metadata = QgsProviderRegistry.instance().providerMetadata(POSTGRES_PROVIDER)
     connection = metadata.connections().get(name) if metadata else None
     if connection is None:
         raise QgisConnectionError(f"No PostgreSQL connection named {name!r} in QGIS.")
-    return QgsDataSourceUri(connection.uri()).connectionInfo(True)
+    uri = QgsDataSourceUri(connection.uri())
+    # QGIS asks for missing credentials itself and keeps them for its own use;
+    # a plugin never sees them. Say so instead of letting libpq fail later.
+    if not (uri.username() or uri.authConfigId() or uri.service()):
+        raise QgisConnectionError(
+            QCoreApplication.translate(
+                "QParcelVigor",
+                "The QGIS connection {name} has no stored user name or password. In the "
+                "Browser panel, right-click it, choose Edit Connection, enter them and tick "
+                "Store, or select an authentication configuration.",
+            ).format(name=name)
+        )
+    return uri.connectionInfo(True)

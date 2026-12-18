@@ -26,7 +26,7 @@ from qgis.PyQt.QtCore import QDate
 from .. import compat
 from ..dependencies import REPORT_REQUIREMENTS
 from ..resources import STYLE_PATH
-from .base import ParcelVigorAlgorithm, forward_logs
+from .base import ParcelVigorAlgorithm, database_failure, forward_logs
 
 # Output fields, in order, with their portable type.
 OUTPUT_FIELDS = (
@@ -168,7 +168,7 @@ class VigorDropAlgorithm(ParcelVigorAlgorithm):
                 ids = [drop.parcel_id for drop in drops]
                 geometries = report.parcel_geometries_wkb(conn, settings.db_schema, ids)
         except (ParcelVigorError, PsycopgError) as exc:
-            raise QgsProcessingException(str(exc).strip()) from exc
+            raise database_failure(exc, self.connection_name) from exc
         return drops, geometries
 
     @staticmethod

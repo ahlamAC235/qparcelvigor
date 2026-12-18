@@ -143,6 +143,10 @@
     <context>
         <name>QParcelVigor</name>
         <message>
+            <source>Check the user name and password of the QGIS connection {name}: in the Browser panel, right-click it, choose Edit Connection, enter them and tick Store, or select an authentication configuration.</source>
+            <translation>Vérifiez le nom d'utilisateur et le mot de passe de la connexion QGIS {name} : dans le panneau Explorateur, faites un clic droit dessus, choisissez Modifier la connexion, saisissez-les et cochez Stocker, ou sélectionnez une configuration d'authentification.</translation>
+        </message>
+        <message>
             <source>Vegetation vigor</source>
             <translation>Vigueur de la végétation</translation>
         </message>
@@ -249,6 +253,10 @@ Lancez d'abord « Calculer le NDVI des parcelles » sur les deux saisons.</trans
         <message>
             <source>{count} parcels lost more than {threshold} % between {previous} and {year}.</source>
             <translation>{count} parcelles ont perdu plus de {threshold} % entre {previous} et {year}.</translation>
+        </message>
+        <message>
+            <source>The QGIS connection {name} has no stored user name or password. In the Browser panel, right-click it, choose Edit Connection, enter them and tick Store, or select an authentication configuration.</source>
+            <translation>La connexion QGIS {name} n'a ni nom d'utilisateur ni mot de passe enregistré. Dans le panneau Explorateur, faites un clic droit dessus, choisissez Modifier la connexion, saisissez-les et cochez Stocker, ou sélectionnez une configuration d'authentification.</translation>
         </message>
         <message>
             <source>Parcel vigor panel</source>

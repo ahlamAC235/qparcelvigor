@@ -25,7 +25,7 @@ from qgis.PyQt.QtCore import QDate, QDateTime
 
 from .. import compat
 from ..dependencies import PIPELINE_REQUIREMENTS
-from .base import ParcelVigorAlgorithm, forward_logs
+from .base import ParcelVigorAlgorithm, database_failure, forward_logs
 
 
 class ComputeNdviAlgorithm(ParcelVigorAlgorithm):
@@ -179,7 +179,7 @@ class ComputeNdviAlgorithm(ParcelVigorAlgorithm):
             )
             return exc.partial_report or pipeline.PipelineReport()
         except ParcelVigorError as exc:
-            raise QgsProcessingException(str(exc)) from exc
+            raise database_failure(exc, self.connection_name) from exc
 
     def _write_summary(
         self, parameters: dict[str, Any], context: QgsProcessingContext, report: Any

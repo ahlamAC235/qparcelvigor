@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -151,3 +152,73 @@ def test_invalid_commune_is_refused(qgis_connection: str, schema: str) -> None:
         expect_success=False,
     )
     assert any("7702" in error for error in errors)
+
+
+@pytest.fixture
+def save_connection(qgis_app: Any, test_dsn: str) -> Iterator[Any]:
+    """Save QGIS connections to the test server with chosen credentials."""
+    from psycopg.conninfo import conninfo_to_dict
+    from qgis.core import QgsDataSourceUri, QgsProviderRegistry
+
+    metadata = QgsProviderRegistry.instance().providerMetadata("postgres")
+    parts = conninfo_to_dict(test_dsn)
+    saved: list[str] = []
+
+    def save(name: str, user: str, password: str) -> str:
+        uri = QgsDataSourceUri()
+        uri.setConnection(
+            str(parts.get("host", "localhost")),
+            str(parts.get("port", "5432")),
+            str(parts.get("dbname", "")),
+            user,
+            password,
+        )
+        configuration = {"saveUsername": bool(user), "savePassword": bool(password)}
+        metadata.saveConnection(metadata.createConnection(uri.uri(False), configuration), name)
+        saved.append(name)
+        return name
+
+    yield save
+    for name in saved:
+        metadata.deleteConnection(name)
+
+
+@pytest.mark.usefixtures("provider")
+def test_connection_without_stored_credentials_is_explained(save_connection: Any) -> None:
+    name = save_connection("pv-no-credentials", "", "")
+    _, _, errors = run_algorithm(
+        "parcelvigor:vigor_drop",
+        {
+            "CONNECTION": name,
+            "SCHEMA": "parcelvigor",
+            "YEAR": 2025,
+            "THRESHOLD": 15,
+            "OUTPUT": "TEMPORARY_OUTPUT",
+        },
+        expect_success=False,
+    )
+    assert any("no stored user name or password" in error for error in errors)
+    assert any("Edit Connection" in error for error in errors)
+
+
+@pytest.mark.usefixtures("provider")
+def test_refused_login_points_to_the_qgis_connection(save_connection: Any, test_dsn: str) -> None:
+    from psycopg.conninfo import conninfo_to_dict
+
+    user = str(conninfo_to_dict(test_dsn).get("user", ""))
+    name = save_connection("pv-wrong-password", user, "not-the-password")
+    _, _, errors = run_algorithm(
+        "parcelvigor:vigor_drop",
+        {
+            "CONNECTION": name,
+            "SCHEMA": "parcelvigor",
+            "YEAR": 2025,
+            "THRESHOLD": 15,
+            "OUTPUT": "TEMPORARY_OUTPUT",
+        },
+        expect_success=False,
+    )
+    text = "\n".join(errors)
+    assert "password authentication failed" in text
+    assert "pv-wrong-password" in text and "Edit Connection" in text
+    assert "PV_DB_DSN" not in text

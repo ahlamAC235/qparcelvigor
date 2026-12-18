@@ -76,11 +76,37 @@ def forward_logs(feedback: QgsProcessingFeedback) -> Iterator[None]:
         package_logger.setLevel(previous_level)
 
 
+def database_failure(exc: Exception, connection: str) -> QgsProcessingException:
+    """Turn a database error into a message that makes sense inside QGIS.
+
+    The pipeline's own hint about ``PV_DB_DSN`` concerns the command-line tool
+    and is dropped. A refused login points to the QGIS connection settings.
+
+    Args:
+        exc: Error raised by the pipeline or by psycopg.
+        connection: Name of the QGIS connection in use.
+
+    Returns:
+        The exception to raise.
+    """
+    lines = [line for line in str(exc).strip().splitlines() if "PV_DB_DSN" not in line]
+    message = "\n".join(lines)
+    if "password" in message.lower():
+        message += "\n" + tr(
+            "Check the user name and password of the QGIS connection {name}: in the "
+            "Browser panel, right-click it, choose Edit Connection, enter them and tick "
+            "Store, or select an authentication configuration."
+        ).format(name=connection)
+    return QgsProcessingException(message)
+
+
 class ParcelVigorAlgorithm(QgsProcessingAlgorithm):
     """Base class with the connection and schema parameters."""
 
     CONNECTION = "CONNECTION"
     SCHEMA = "SCHEMA"
+    # Set by settings(), used in error messages.
+    connection_name = ""
 
     def tr(self, text: str) -> str:
         """Translate a user-visible string."""
@@ -152,6 +178,7 @@ class ParcelVigorAlgorithm(QgsProcessingAlgorithm):
         from parcelvigor.errors import ConfigurationError
 
         name = self.parameterAsConnectionName(parameters, self.CONNECTION, context)
+        self.connection_name = name
         schema = self.parameterAsSchema(parameters, self.SCHEMA, context) or DEFAULT_SCHEMA
         try:
             return Settings.from_env().replace(db_dsn=connection_dsn(name), db_schema=schema)

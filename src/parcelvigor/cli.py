@@ -141,13 +141,12 @@ def run_report(args: argparse.Namespace, settings: Settings) -> int:
         report.write_csv(drops, sys.stdout)
     elif drops:
         sys.stdout.write(report.format_table(drops))
-    logger.info(
-        "%d parcels lost more than %g %% of their seasonal NDVI between %d and %d",
-        len(drops),
-        args.threshold,
-        args.year - 1,
-        args.year,
+    message = (
+        "%d parcels lost more than %g %% of their seasonal NDVI between %d and %d"
+        if args.limit is None
+        else "Showing the %d largest drops of more than %g %% between %d and %d"
     )
+    logger.info(message, len(drops), args.threshold, args.year - 1, args.year)
     return EXIT_OK
 
 

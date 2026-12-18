@@ -206,3 +206,19 @@ def test_report_command_prints_the_drops(
 
     assert main(["--schema", schema, "report", "--year", "2025", "--format", "csv"]) == EXIT_OK
     assert capsys.readouterr().out.count("\n") == 3
+
+
+@pytest.mark.usefixtures("parcel_ids")
+def test_report_summary_does_not_present_a_limit_as_a_total(
+    schema: str,
+    test_dsn: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setenv("PV_DB_DSN", test_dsn)
+    with caplog.at_level("INFO", logger="parcelvigor"):
+        main(["--schema", schema, "report", "--year", "2025"])
+        main(["--schema", schema, "report", "--year", "2025", "--limit", "1"])
+    messages = [record.getMessage() for record in caplog.records]
+    assert "2 parcels lost more than 15 % of their seasonal NDVI between 2024 and 2025" in messages
+    assert "Showing the 1 largest drops of more than 15 % between 2024 and 2025" in messages

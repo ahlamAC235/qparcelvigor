@@ -133,7 +133,10 @@ def render_ts(language: str, messages: Messages, translations: dict[tuple[str, s
                 translation.set("type", "unfinished")
     ElementTree.indent(root, space="    ")
     body = ElementTree.tostring(root, encoding="unicode")
-    return f'<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n{body}\n'
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n'
+        f"<!-- SPDX-License-Identifier: GPL-2.0-or-later -->\n{body}\n"
+    )
 
 
 def ts_path(language: str) -> Path:
